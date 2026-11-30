@@ -19,7 +19,7 @@ internal class ApplicableDataManagerBase : MonoBehaviour
     private readonly Dictionary<CustomParameter, Dictionary<Part, SerializableTextureData[]>> MultiTextureData = new();
 
     // ReSharper disable once InconsistentNaming
-    private readonly List<CustomParameter> CpFromOICharInfo = new();
+    private readonly List<CustomParameter> LoadedCustomParameters = new();
 
     protected virtual string PayloadId { get; }
 
@@ -30,6 +30,9 @@ internal class ApplicableDataManagerBase : MonoBehaviour
         FemaleHooks.FemaleIsAwaken += OnFemaleIsAwaken;
         MaleHooks.MaleIsAwaken += OnMaleIsAwaken;
 
+        FemaleHooks.FemaleStartedBeingApplied += OnFemaleStartedBeingApplied;
+        MaleHooks.MaleStartedBeingApplied += OnMaleStartedBeingApplied;
+
         StudioHooks.StudioSceneStartedLoading += OnStudioSceneStartedLoading;
     }
 
@@ -39,6 +42,9 @@ internal class ApplicableDataManagerBase : MonoBehaviour
 
         FemaleHooks.FemaleIsAwaken -= OnFemaleIsAwaken;
         MaleHooks.MaleIsAwaken -= OnMaleIsAwaken;
+
+        FemaleHooks.FemaleStartedBeingApplied -= OnFemaleStartedBeingApplied;
+        MaleHooks.MaleStartedBeingApplied -= OnMaleStartedBeingApplied;
 
         StudioHooks.StudioSceneStartedLoading -= OnStudioSceneStartedLoading;
     }
@@ -64,8 +70,12 @@ internal class ApplicableDataManagerBase : MonoBehaviour
     private void OnCardBeingLoaded(CustomParameter file) {
         BetterApplicablesStudio.Logger.LogDebug($"[{PayloadId}] OnCardBeingLoaded ({file.Sex})");
 
-        if (BetterApplicablesStudio.StudioSceneIsBeingLoaded || BetterApplicablesStudio.StudioSceneIsBeingImported)
-            CpFromOICharInfo.Add(file);
+        if (BetterApplicablesStudio.StudioSceneIsBeingLoaded
+            || BetterApplicablesStudio.StudioSceneIsBeingImported
+            || BetterApplicablesStudio.StudioNodeIsBeingDuplicated
+            || BetterApplicablesStudio.CharaIsBeingReplaced
+        )
+            LoadedCustomParameters.Add(file);
 
         var pluginData = ExtendedSave.GetExtendedDataById(file, PayloadId);
         if (pluginData == null) {
@@ -117,13 +127,31 @@ internal class ApplicableDataManagerBase : MonoBehaviour
     private void OnFemaleIsAwaken(Female female) {
         BetterApplicablesStudio.Logger.LogDebug($"[{PayloadId}] OnFemaleIsAwaken");
 
-        if (!BetterApplicablesStudio.StudioSceneIsBeingLoaded && !BetterApplicablesStudio.StudioSceneIsBeingImported)
+        if (!BetterApplicablesStudio.StudioSceneIsBeingLoaded
+            && !BetterApplicablesStudio.StudioSceneIsBeingImported
+            && !BetterApplicablesStudio.StudioNodeIsBeingDuplicated
+        )
             return;
 
-        var cp = CpFromOICharInfo.ElementAt(0);
+        var cp = LoadedCustomParameters.ElementAt(0);
         MultiTextureData[female.customParam] = MultiTextureData[cp];
         MultiTextureData.Remove(cp);
-        CpFromOICharInfo.RemoveAt(0);
+        LoadedCustomParameters.RemoveAt(0);
+    }
+
+    /// <summary>
+    /// Character replacement skips Awake, as GameObject is not deleted, but Apply is getting called regardless.
+    /// </summary>
+    private void OnFemaleStartedBeingApplied(Female female) {
+        BetterApplicablesStudio.Logger.LogDebug($"[{PayloadId}] OnFemaleStartedBeingApplied");
+
+        if (!BetterApplicablesStudio.CharaIsBeingReplaced)
+            return;
+
+        var cp = LoadedCustomParameters.ElementAt(0);
+        MultiTextureData[female.customParam] = MultiTextureData[cp];
+        MultiTextureData.Remove(cp);
+        LoadedCustomParameters.RemoveAt(0);
     }
 
     /// <summary>
@@ -133,15 +161,31 @@ internal class ApplicableDataManagerBase : MonoBehaviour
     private void OnMaleIsAwaken(Male male) {
         BetterApplicablesStudio.Logger.LogDebug($"[{PayloadId}] OnMaleIsAwaken");
 
-        if (!BetterApplicablesStudio.StudioSceneIsBeingLoaded && !BetterApplicablesStudio.StudioSceneIsBeingImported)
+        if (!BetterApplicablesStudio.StudioSceneIsBeingLoaded
+            && !BetterApplicablesStudio.StudioSceneIsBeingImported
+            && !BetterApplicablesStudio.StudioNodeIsBeingDuplicated)
             return;
 
-        var cp = CpFromOICharInfo.ElementAt(0);
+        var cp = LoadedCustomParameters.ElementAt(0);
         MultiTextureData[male.customParam] = MultiTextureData[cp];
         MultiTextureData.Remove(cp);
-        CpFromOICharInfo.RemoveAt(0);
+        LoadedCustomParameters.RemoveAt(0);
     }
 
+    /// <summary>
+    /// Character replacement skips Awake, as GameObject is not deleted, but Apply is getting called regardless.
+    /// </summary>
+    private void OnMaleStartedBeingApplied(Male male) {
+        BetterApplicablesStudio.Logger.LogDebug($"[{PayloadId}] OnMaleStartedBeingApplied");
+
+        if (!BetterApplicablesStudio.CharaIsBeingReplaced)
+            return;
+
+        var cp = LoadedCustomParameters.ElementAt(0);
+        MultiTextureData[male.customParam] = MultiTextureData[cp];
+        MultiTextureData.Remove(cp);
+        LoadedCustomParameters.RemoveAt(0);
+    }
 
     private void OnStudioSceneStartedLoading() {
         ResetDictionaries();
