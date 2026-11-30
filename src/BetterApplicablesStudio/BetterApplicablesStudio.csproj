@@ -132,6 +132,7 @@
         <Compile Include="Core\BetterApplicables\BetterTattoos\Managers\BetterTattooDataManager.cs" />
         <Compile Include="Core\BetterApplicables\SharedComponents\ApplicablesTextureCaches.cs" />
         <Compile Include="Core\BetterApplicables\SharedHooks\_Body\BodyHooks.cs" />
+        <Compile Include="Core\BetterApplicables\SharedHooks\_CharaList\CharaListHooks.cs" />
         <Compile Include="Core\BetterApplicables\SharedHooks\_Female\FemaleHooks.cs" />
         <Compile Include="Core\BetterApplicables\SharedHooks\_Head\HeadHooks.cs" />
         <Compile Include="Core\BetterApplicables\SharedHooks\_Male\MaleHooks.cs" />

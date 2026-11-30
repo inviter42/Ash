@@ -12,6 +12,9 @@ internal class StudioHooks
     internal static event Action StudioSceneStartedImporting;
     internal static event Action StudioSceneFinishedImporting;
 
+    internal static event Action StudioNodeStartedDuplicating;
+    internal static event Action StudioNodeFinishedDuplicating;
+
     [HarmonyPrefix]
     [HarmonyPatch(typeof(Studio.Studio), nameof(Studio.Studio.LoadScene), typeof(string))]
     // ReSharper disable InconsistentNaming
@@ -38,5 +41,17 @@ internal class StudioHooks
     // ReSharper disable InconsistentNaming
     internal static void StudioImportScenePostfix(string _path) {
         StudioSceneFinishedImporting?.Invoke();
+    }
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(Studio.Studio), nameof(Studio.Studio.Duplicate))]
+    internal static void StudioDuplicatePrefix() {
+        StudioNodeStartedDuplicating?.Invoke();
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(Studio.Studio), nameof(Studio.Studio.Duplicate))]
+    internal static void StudioDuplicatePostfix() {
+        StudioNodeFinishedDuplicating?.Invoke();
     }
 }

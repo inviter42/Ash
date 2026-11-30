@@ -5,6 +5,7 @@ using BetterApplicablesStudio.Core.BetterApplicables.BetterCheekShadows.Managers
 using BetterApplicablesStudio.Core.BetterApplicables.BetterEyeShadows.Managers;
 using BetterApplicablesStudio.Core.BetterApplicables.BetterMoles.Managers;
 using BetterApplicablesStudio.Core.BetterApplicables.BetterTattoos.Managers;
+using BetterApplicablesStudio.Core.BetterApplicables.SharedHooks._CharaList;
 using BetterApplicablesStudio.Core.BetterApplicables.SharedHooks._Studio;
 using HarmonyLib;
 using KKAPI;
@@ -22,7 +23,7 @@ public class BetterApplicablesStudio : BaseUnityPlugin
     // ReSharper disable once MemberCanBePrivate.Global
     public const string GUID = "inviter42.betterapplicablesstudio";
     public const string AshGuid = "inviter42.anotherscenehelper";
-    public const string Version = "1.1.3";
+    public const string Version = "1.1.3.1";
 
     internal new static ManualLogSource Logger;
 
@@ -33,6 +34,8 @@ public class BetterApplicablesStudio : BaseUnityPlugin
 
     internal static bool StudioSceneIsBeingLoaded { get; private set; }
     internal static bool StudioSceneIsBeingImported { get; private set; }
+    internal static bool StudioNodeIsBeingDuplicated { get; private set; }
+    internal static bool CharaIsBeingReplaced { get; private set; }
 
     private static GameObject BetterApplicablesStudioGameObj;
 
@@ -52,6 +55,11 @@ public class BetterApplicablesStudio : BaseUnityPlugin
         StudioHooks.StudioSceneFinishedLoading += OnStudioSceneFinishedLoading;
         StudioHooks.StudioSceneStartedImporting += OnStudioSceneStartedImporting;
         StudioHooks.StudioSceneFinishedImporting += OnStudioSceneFinishedImporting;
+        StudioHooks.StudioNodeStartedDuplicating += OnStudioNodeStartedDuplicating;
+        StudioHooks.StudioNodeFinishedDuplicating += OnStudioNodeFinishedDuplicating;
+
+        CharaListHooks.CharaStartedBeingReplaced += OnCharaStartedBeingReplaced;
+        CharaListHooks.CharaFinishedBeingReplaced += OnCharaFinishedBeingReplaced;
     }
 
     private void OnDestroy() {
@@ -60,6 +68,11 @@ public class BetterApplicablesStudio : BaseUnityPlugin
         StudioHooks.StudioSceneFinishedLoading -= OnStudioSceneFinishedLoading;
         StudioHooks.StudioSceneStartedImporting -= OnStudioSceneStartedImporting;
         StudioHooks.StudioSceneFinishedImporting -= OnStudioSceneFinishedImporting;
+        StudioHooks.StudioNodeStartedDuplicating -= OnStudioNodeStartedDuplicating;
+        StudioHooks.StudioNodeFinishedDuplicating -= OnStudioNodeFinishedDuplicating;
+
+        CharaListHooks.CharaStartedBeingReplaced -= OnCharaStartedBeingReplaced;
+        CharaListHooks.CharaFinishedBeingReplaced -= OnCharaFinishedBeingReplaced;
     }
 
     private void InitializePlugin() {
@@ -108,5 +121,25 @@ public class BetterApplicablesStudio : BaseUnityPlugin
     private static void OnStudioSceneFinishedImporting() {
         Logger.LogDebug($"OnStudioSceneFinishedImporting");
         StudioSceneIsBeingImported = false;
+    }
+
+    private static void OnStudioNodeStartedDuplicating() {
+        Logger.LogDebug($"OnStudioNodeStartedDuplicating");
+        StudioNodeIsBeingDuplicated = true;
+    }
+
+    private static void OnStudioNodeFinishedDuplicating() {
+        Logger.LogDebug($"OnStudioNodeFinishedDuplicating");
+        StudioNodeIsBeingDuplicated = false;
+    }
+
+    private static void OnCharaStartedBeingReplaced() {
+        Logger.LogDebug($"OnCharaStartedBeingReplaced");
+        CharaIsBeingReplaced = true;
+    }
+
+    private static void OnCharaFinishedBeingReplaced() {
+        Logger.LogDebug($"OnCharaFinishedBeingReplaced");
+        CharaIsBeingReplaced = false;
     }
 }
